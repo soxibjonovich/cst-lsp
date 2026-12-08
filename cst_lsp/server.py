@@ -8,7 +8,17 @@ from lsprotocol import types as lsp
 from pygls.server import LanguageServer
 
 from cst_lsp.code_actions.base import BaseCstLspCodeAction
+from cst_lsp.code_actions.convert import (
+    DictCallToLiteral,
+    DictLiteralToCall,
+    FormatToFString,
+    FStringToFormat,
+    IfToGuardClause,
+    InvertIf,
+)
 from cst_lsp.code_actions.extract_method import ExtractMethod
+from cst_lsp.code_actions.extract_variable import ExtractConstant, ExtractVariable
+from cst_lsp.code_actions.inline_variable import InlineVariable
 from cst_lsp.code_actions.import_symbol import ImportAll, ImportSymbol
 from cst_lsp.symbols.symbol_finder import SymbolFinder
 
@@ -78,7 +88,18 @@ class CstLspServer(LanguageServer):
         self.transformations: list[BaseCstLspCodeAction] = []
 
     async def initialize(self, params: lsp.InitializeParams):
-        self.transformations = [ExtractMethod()]
+        self.transformations = [
+            ExtractMethod(),
+            ExtractVariable(),
+            ExtractConstant(),
+            InlineVariable(),
+            FStringToFormat(),
+            FormatToFString(),
+            DictCallToLiteral(),
+            DictLiteralToCall(),
+            InvertIf(),
+            IfToGuardClause(),
+        ]
         if params.root_uri:
             root_path = Path(params.root_uri.replace("file://", ""))
             # TODO: Make `python_path` configurable.
@@ -113,7 +134,7 @@ class CstLspServer(LanguageServer):
             code_actions.append(
                 lsp.CodeAction(
                     title=f"{transformation.name}",
-                    kind=lsp.CodeActionKind.RefactorExtract,
+                    kind=transformation.kind,
                     edit=lsp.WorkspaceEdit(changes={params.text_document.uri: edits}),
                 )
             )

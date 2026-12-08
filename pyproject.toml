@@ -18,7 +18,7 @@ classifiers = [
 ]
 dependencies = [
     "libcst>=1.4.0",
-    "pygls>=1.3.1",
+    "pygls>=1.3.1,<2",  # 2.x moved LanguageServer out of pygls.server
 ]
 
 [project.optional-dependencies]
