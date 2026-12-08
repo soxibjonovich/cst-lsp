@@ -161,7 +161,7 @@ def completion(params: lsp.CompletionParams) -> lsp.CompletionList | None:
             kind=lsp.CompletionItemKind.Snippet,
             detail=item.detail,
             filter_text=item.filter_text,
-            sort_text="~" + item.label,  # after the type checker's real members
+            sort_text=item.sort_text,
             insert_text_format=lsp.InsertTextFormat.Snippet,
             insert_text_mode=lsp.InsertTextMode.AsIs,
             text_edit=lsp.TextEdit(

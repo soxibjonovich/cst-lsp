@@ -39,6 +39,13 @@ def test_detail_and_filter():
     )
 
 
+def test_full_key_ranks_first():
+    full = {i.label: i.sort_text for i in completions("r.print", 7)}
+    assert full["print"] < "a" < full["len"]  # beats real members and snippets
+    partial = completions("r.pri", 5)
+    assert all(i.sort_text.startswith("~") for i in partial)
+
+
 def test_snippet_escaping():
     assert apply('d["$x}"].print', "print") == 'print(d["\\$x}"])$0'
 

@@ -43,6 +43,7 @@ class Completion:
     filter_text: str
     snippet: str
     start: int  # column where the expression starts; replace start..cursor
+    sort_text: str
 
 
 def _in_string_or_comment(text: str) -> bool:
@@ -128,6 +129,7 @@ def completions(line: str, column: int, indent_unit: str = "    ") -> list[Compl
     if start is None:
         return []
     expr = before[start:dot]
+    typed_key = typed.group(1)
     if expr[0].isdigit() and re.fullmatch(r"\d+", expr):
         return []  # `1.` is a float being typed
     indent = re.match(r"\s*", line).group()
@@ -144,6 +146,9 @@ def completions(line: str, column: int, indent_unit: str = "    ") -> list[Compl
                 filter_text=f"{expr}.{t.key}",
                 snippet=t.snippet.format(x=_escape(expr), body=body),
                 start=start,
+                # once the key is typed in full, rank above everything else
+                # (e.g. a `print` snippet); until then, after real members
+                sort_text=("!" if typed_key == t.key else "~") + t.key,
             )
         )
     return out
