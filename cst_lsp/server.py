@@ -20,6 +20,7 @@ from cst_lsp.code_actions.extract_method import ExtractMethod
 from cst_lsp.code_actions.extract_variable import ExtractConstant, ExtractVariable
 from cst_lsp.code_actions.inline_variable import InlineVariable
 from cst_lsp.code_actions.import_symbol import ImportAll, ImportSymbol
+from cst_lsp import postfix
 from cst_lsp.symbols.symbol_finder import SymbolFinder
 
 
@@ -143,6 +144,37 @@ class CstLspServer(LanguageServer):
 
 
 server = CstLspServer()
+
+
+@server.feature(
+    lsp.TEXT_DOCUMENT_COMPLETION, lsp.CompletionOptions(trigger_characters=["."])
+)
+def completion(params: lsp.CompletionParams) -> lsp.CompletionList | None:
+    document = server.workspace.get_document(params.text_document.uri)
+    line_no, column = params.position.line, params.position.character
+    lines = document.lines
+    if line_no >= len(lines):
+        return None
+    items = [
+        lsp.CompletionItem(
+            label=item.label,
+            kind=lsp.CompletionItemKind.Snippet,
+            detail=item.detail,
+            filter_text=item.filter_text,
+            sort_text="~" + item.label,  # after the type checker's real members
+            insert_text_format=lsp.InsertTextFormat.Snippet,
+            insert_text_mode=lsp.InsertTextMode.AsIs,
+            text_edit=lsp.TextEdit(
+                range=lsp.Range(
+                    start=lsp.Position(line_no, item.start),
+                    end=params.position,
+                ),
+                new_text=item.snippet,
+            ),
+        )
+        for item in postfix.completions(lines[line_no].rstrip("\r\n"), column)
+    ]
+    return lsp.CompletionList(is_incomplete=True, items=items) if items else None
 
 
 @server.feature(lsp.TEXT_DOCUMENT_CODE_ACTION)
